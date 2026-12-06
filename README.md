@@ -198,6 +198,65 @@ The public repository packages evidence for the final VMamba-Mesh study:
 
 Jaccard measures quality over predicted duplicate pairs. SF-Jaccard combines correct duplicate identification with runtime, so it is useful when the operational question is not only "which model is more accurate?" but also "which model can scan more candidates per second?".
 
+## Article IV · reproduce the channel and DAP results
+
+This release gives you two ways to work with the final SPEC v2 evaluation. **To reproduce the exact numbers in the paper**, use the frozen predictions and the verifier. **To score candidate pairs yourself**, load one of the already-trained checkpoints with the Isomera inference command. No training is needed for either path.
+
+### What to download
+
+The source code and inference tools are in this repository. The test graphs, labeled candidate pairs, frozen scores, and trained model weights are in the companion IEEE DataPort Standard Dataset. Download its four archives and `CHECKSUMS.sha256`; the DOI link will be added here after the dataset is submitted.
+
+| Archive | What it contains |
+|---|---|
+| `article_iv_specv2_test_data.zip` | Five held-out graphs, 599 labeled pairs, frozen scores for all 640 fits, metrics, checkpoint index, and data dictionary. |
+| `article_iv_specv2_checkpoints_001.zip` | 214 ready-to-use model checkpoints. |
+| `article_iv_specv2_checkpoints_002.zip` | 214 ready-to-use model checkpoints. |
+| `article_iv_specv2_checkpoints_003.zip` | 212 ready-to-use model checkpoints. |
+
+Check each archive with `shasum -a 256 -c CHECKSUMS.sha256`. Extract only the test-data archive; the checkpoint archives can stay compressed.
+
+### Path A · verify the exact paper results
+
+From the Isomera v3 repository root, run the standard-library verifier:
+
+```sh
+python3 main/scripts/verify_article_iv_frozen_results.py \
+  --dataset /path/to/article_iv_specv2_test_data \
+  --require-checkpoints \
+  --checkpoint-archives /path/to/article_iv_specv2_checkpoints_001.zip \
+    /path/to/article_iv_specv2_checkpoints_002.zip \
+    /path/to/article_iv_specv2_checkpoints_003.zip
+```
+
+It checks all 599 labels and scores for 640 fits, recomputes the per-fit and headline metrics, and validates the SHA-256 hashes of all 640 weights inside the archives. It prints AP 0.2612 for C0, 0.2999 for C0–C5 without DAP, 0.8761 for DAP alone, and 0.8788 for C0–C5 with DAP. This exact route needs no GPU, model training, or Python packages beyond the standard library.
+
+### Path B · apply one trained model to candidate pairs
+
+The repository also includes `main/scripts/apply_article_iv_checkpoint.py`. It loads one checkpoint, constructs the six graph channels and, when selected, the DAP vector from a GML graph, scores the requested candidate pairs, and writes scores and decisions to CSV. The included test graph and candidate-pair file provide a worked example:
+
+```sh
+PYTHONHASHSEED=0 python3 main/scripts/apply_article_iv_checkpoint.py \
+  --graph /path/to/article_iv_specv2_test_data/test_graphs/graph_SOR16_D1_seed42.gml \
+  --pairs /path/to/article_iv_specv2_test_data/test_pairs.csv \
+  --graph-id graph_SOR16_D1_seed42 \
+  --model-id m63_mesh_s42 \
+  --dataset /path/to/article_iv_specv2_test_data \
+  --checkpoint-archives /path/to/article_iv_specv2_checkpoints_001.zip \
+    /path/to/article_iv_specv2_checkpoints_002.zip \
+    /path/to/article_iv_specv2_checkpoints_003.zip \
+  --output ./article_iv_scores.csv --device cpu
+```
+
+For this inference path, use the Isomera v3 source plus Python with PyTorch and NetworkX. Start Python with `PYTHONHASHSEED=0`; the script enforces this reproducibility requirement. You can replace `--graph` and `--pairs` with a GML lineage graph and a CSV containing `node_a,node_b` columns. Nodes must follow the SOR/SOT/SPEC naming contract used by the encoder. The graph must already be materialized; this command does not connect to arbitrary databases or infer missing lineage. Use `--device mps` only on a machine with working PyTorch MPS; the command stops if MPS is unavailable and never silently falls back to CPU.
+
+Applying one checkpoint produces scores for that model and graph. It does not, by itself, reproduce the paper's five-seed mean AP; use Path A for the exact reported table. A CPU inference run for `m63_mesh_s42` across all five held-out graphs (599 pairs), with the registered Python 3.11.14, PyTorch 2.14.0, NetworkX 3.6.1, and `PYTHONHASHSEED=0`, matched frozen MPS scores within 4.2×10⁻⁷ maximum absolute difference and changed no threshold decisions. Other hardware and software versions may produce different scores. The model was evaluated on controlled, TPC-DS-derived SPEC v2 scenarios; predictions on a new database are not validated business decisions or evidence of generalization.
+
+### Dataset access and scope
+
+IEEE DataPort Standard Dataset submission is free for the uploader. Downloading Standard files may require the downloader to have a paid IEEE DataPort subscription; Standard is not Open Access. SPEC v2 is a controlled synthetic lineage benchmark, not an original TPC-DS database or production-bank data. Its labels follow the benchmark's recorded rule, not independent business adjudication.
+
+The full walkthrough and archive dictionary are in [`main/docs/ARTICLE_IV_REPRODUCTION.md`](main/docs/ARTICLE_IV_REPRODUCTION.md). The pushed Git commit SHA pins this source version. Add the dataset DOI after it is assigned; a named GitHub release is an optional readable alias, not a submission fee or a prerequisite for the free Standard upload.
+
 ## Quick start
 
 ```bash
