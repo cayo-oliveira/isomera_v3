@@ -20,15 +20,15 @@ Relevant files in the repository:
 
 ### Dataset and model files
 
-The IEEE DataPort Standard Dataset record contains four ZIP files plus `CHECKSUMS.sha256`:
+The IEEE DataPort Standard Dataset record contains four ZIP files plus `Isomera_SPECv2_SHA256SUMS.txt`:
 
 | Download | Contents |
 |---|---|
-| `article_iv_specv2_test_data.zip` | Five held-out GML graphs; the complete 599-pair labeled test universe; frozen scores for every fit; per-fit and headline metrics; checkpoint index; README and data dictionary. |
-| `article_iv_specv2_checkpoints_001.zip` | 214 ready-to-use checkpoint weight files. |
-| `article_iv_specv2_checkpoints_002.zip` | 214 ready-to-use checkpoint weight files. |
-| `article_iv_specv2_checkpoints_003.zip` | 212 ready-to-use checkpoint weight files. |
-| `CHECKSUMS.sha256` | SHA-256 for the four ZIPs, allowing checks after download. |
+| `Isomera_SPECv2_HeldOut_TestData_and_FrozenScores.zip` | Five held-out GML graphs; the complete 599-pair labeled test universe; frozen scores for every fit; per-fit and headline metrics; checkpoint index; README and data dictionary. |
+| `Isomera_SPECv2_PretrainedCheckpoints_001.zip` | 214 ready-to-use checkpoint weight files. |
+| `Isomera_SPECv2_PretrainedCheckpoints_002.zip` | 214 ready-to-use checkpoint weight files. |
+| `Isomera_SPECv2_PretrainedCheckpoints_003.zip` | 212 ready-to-use checkpoint weight files. |
+| `Isomera_SPECv2_SHA256SUMS.txt` | SHA-256 for the four ZIPs, allowing checks after download. |
 
 Each checkpoint is a final trained model's encoder and pair-head weights. Its model ID, channel mask, DAP setting, seed, threshold, archive member, and weight hash are in `checkpoint_index.csv` inside the test-data ZIP. For example, `m63_mesh_s42` means all six channels, DAP enabled, seed 42. No training, development, or calibration rows are distributed.
 
@@ -36,12 +36,12 @@ The files are ready for the author to upload. The actual DOI link will be added 
 
 ## Step 1: download and unpack the test data
 
-Download the four ZIPs and `CHECKSUMS.sha256` from the linked DataPort record. In Terminal, move into the download directory and check every archive:
+Download the four ZIPs and `Isomera_SPECv2_SHA256SUMS.txt` from the linked DataPort record. In Terminal, move into the download directory and check every archive:
 
 ```sh
 cd /path/to/downloads
-shasum -a 256 -c CHECKSUMS.sha256
-unzip article_iv_specv2_test_data.zip
+shasum -a 256 -c Isomera_SPECv2_SHA256SUMS.txt
+unzip Isomera_SPECv2_HeldOut_TestData_and_FrozenScores.zip
 ```
 
 This creates `article_iv_specv2_test_data/`. Keep the three checkpoint ZIPs compressed; the model-application script reads the needed checkpoint directly from them, and the verifier checks all 640 weight hashes without extracting roughly 2.4 GB of weights.
@@ -56,9 +56,9 @@ From the Isomera v3 repository root, run:
 python3 main/scripts/verify_article_iv_frozen_results.py \
   --dataset /path/to/downloads/article_iv_specv2_test_data \
   --require-checkpoints \
-  --checkpoint-archives /path/to/downloads/article_iv_specv2_checkpoints_001.zip \
-    /path/to/downloads/article_iv_specv2_checkpoints_002.zip \
-    /path/to/downloads/article_iv_specv2_checkpoints_003.zip
+  --checkpoint-archives /path/to/downloads/Isomera_SPECv2_PretrainedCheckpoints_001.zip \
+    /path/to/downloads/Isomera_SPECv2_PretrainedCheckpoints_002.zip \
+    /path/to/downloads/Isomera_SPECv2_PretrainedCheckpoints_003.zip
 ```
 
 The verifier checks all 599 labels and scores across 640 fits, recalculates average precision and thresholded metrics for every fit, checks all 640 checkpoint SHA-256 values and ZIP CRCs, and prints the four headline means:
@@ -83,9 +83,9 @@ PYTHONHASHSEED=0 python3 main/scripts/apply_article_iv_checkpoint.py \
   --graph-id graph_SOR16_D1_seed42 \
   --model-id m63_mesh_s42 \
   --dataset /path/to/downloads/article_iv_specv2_test_data \
-  --checkpoint-archives /path/to/downloads/article_iv_specv2_checkpoints_001.zip \
-    /path/to/downloads/article_iv_specv2_checkpoints_002.zip \
-    /path/to/downloads/article_iv_specv2_checkpoints_003.zip \
+  --checkpoint-archives /path/to/downloads/Isomera_SPECv2_PretrainedCheckpoints_001.zip \
+    /path/to/downloads/Isomera_SPECv2_PretrainedCheckpoints_002.zip \
+    /path/to/downloads/Isomera_SPECv2_PretrainedCheckpoints_003.zip \
   --output ./article_iv_scores.csv --device cpu
 ```
 

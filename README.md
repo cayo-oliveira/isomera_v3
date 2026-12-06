@@ -204,16 +204,18 @@ This release gives you two ways to work with the final SPEC v2 evaluation. **To 
 
 ### What to download
 
-The source code and inference tools are in this repository. The test graphs, labeled candidate pairs, frozen scores, and trained model weights are in the companion IEEE DataPort Standard Dataset. Download its four archives and `CHECKSUMS.sha256`; the DOI link will be added here after the dataset is submitted.
+The source code and inference tools are in this repository. The test graphs, labeled candidate pairs, frozen scores, and trained model weights are in the companion IEEE DataPort Standard Dataset. Download its four archives and `Isomera_SPECv2_SHA256SUMS.txt`; the DOI link will be added here after the dataset is submitted.
 
 | Archive | What it contains |
 |---|---|
-| `article_iv_specv2_test_data.zip` | Five held-out graphs, 599 labeled pairs, frozen scores for all 640 fits, metrics, checkpoint index, and data dictionary. |
-| `article_iv_specv2_checkpoints_001.zip` | 214 ready-to-use model checkpoints. |
-| `article_iv_specv2_checkpoints_002.zip` | 214 ready-to-use model checkpoints. |
-| `article_iv_specv2_checkpoints_003.zip` | 212 ready-to-use model checkpoints. |
+| `Isomera_SPECv2_HeldOut_TestData_and_FrozenScores.zip` | Five held-out graphs, 599 labeled pairs, frozen scores for all 640 fits, metrics, checkpoint index, and data dictionary. |
+| `Isomera_SPECv2_PretrainedCheckpoints_001.zip` | 214 ready-to-use model checkpoints. |
+| `Isomera_SPECv2_PretrainedCheckpoints_002.zip` | 214 ready-to-use model checkpoints. |
+| `Isomera_SPECv2_PretrainedCheckpoints_003.zip` | 212 ready-to-use model checkpoints. |
 
-Check each archive with `shasum -a 256 -c CHECKSUMS.sha256`. Extract only the test-data archive; the checkpoint archives can stay compressed.
+Check each archive with `shasum -a 256 -c Isomera_SPECv2_SHA256SUMS.txt`. Extract only the test-data archive; the checkpoint archives can stay compressed.
+
+**What the article table represents.** The table summarizes five saved seeds and 640 model fits. Use the frozen-score verifier to reproduce the complete table. Applying one checkpoint produces the result for one configuration and one seed. To apply a model to another database, first materialize it as a directed lineage graph in GML and supply its candidate pairs in a CSV with `node_a,node_b` columns, following the encoder's node conventions. The inference command does not connect directly to arbitrary databases or infer missing lineage.
 
 ### Path A · verify the exact paper results
 
@@ -223,9 +225,9 @@ From the Isomera v3 repository root, run the standard-library verifier:
 python3 main/scripts/verify_article_iv_frozen_results.py \
   --dataset /path/to/article_iv_specv2_test_data \
   --require-checkpoints \
-  --checkpoint-archives /path/to/article_iv_specv2_checkpoints_001.zip \
-    /path/to/article_iv_specv2_checkpoints_002.zip \
-    /path/to/article_iv_specv2_checkpoints_003.zip
+  --checkpoint-archives /path/to/Isomera_SPECv2_PretrainedCheckpoints_001.zip \
+    /path/to/Isomera_SPECv2_PretrainedCheckpoints_002.zip \
+    /path/to/Isomera_SPECv2_PretrainedCheckpoints_003.zip
 ```
 
 It checks all 599 labels and scores for 640 fits, recomputes the per-fit and headline metrics, and validates the SHA-256 hashes of all 640 weights inside the archives. It prints AP 0.2612 for C0, 0.2999 for C0–C5 without DAP, 0.8761 for DAP alone, and 0.8788 for C0–C5 with DAP. This exact route needs no GPU, model training, or Python packages beyond the standard library.
@@ -241,9 +243,9 @@ PYTHONHASHSEED=0 python3 main/scripts/apply_article_iv_checkpoint.py \
   --graph-id graph_SOR16_D1_seed42 \
   --model-id m63_mesh_s42 \
   --dataset /path/to/article_iv_specv2_test_data \
-  --checkpoint-archives /path/to/article_iv_specv2_checkpoints_001.zip \
-    /path/to/article_iv_specv2_checkpoints_002.zip \
-    /path/to/article_iv_specv2_checkpoints_003.zip \
+  --checkpoint-archives /path/to/Isomera_SPECv2_PretrainedCheckpoints_001.zip \
+    /path/to/Isomera_SPECv2_PretrainedCheckpoints_002.zip \
+    /path/to/Isomera_SPECv2_PretrainedCheckpoints_003.zip \
   --output ./article_iv_scores.csv --device cpu
 ```
 
